@@ -55,6 +55,7 @@
 
 <main id="vue-image" class="image" hidden>
   <canvas id="camera" aria-label="Image de la caméra du drone. Touche une personne ou un objet pour le cocher."></canvas>
+  <video id="flux" hidden autoplay muted playsinline aria-label="Image de la caméra du drone"></video>
   <div class="cadre" id="cadre" hidden><span id="cadre-nom"></span></div>
 
   <div class="haut">
@@ -101,6 +102,15 @@
     <p id="saisie-reponse" role="status"></p>
   </form>
   <div id="liste-ordres"></div>
+  <button type="button" class="stop" data-stop>STOP</button>
+</dialog>
+
+<dialog id="relier" class="petit" aria-labelledby="relier-titre">
+  <h2 id="relier-titre">Relier au drone</h2>
+  <p id="relier-texte"></p>
+  <button type="button" class="principal" id="relier-oui">Relier</button>
+  <a class="principal" id="relier-onglet" target="_blank" rel="noopener" hidden>Terminer</a>
+  <button type="button" class="secondaire" id="relier-fermer">Annuler</button>
   <button type="button" class="stop" data-stop>STOP</button>
 </dialog>
 

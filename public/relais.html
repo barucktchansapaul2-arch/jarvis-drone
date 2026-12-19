@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relais Jarvis</title>
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+.relais { min-height: 100dvh; box-sizing: border-box; padding: 24px; display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-content: start; }
+.relais h1 { margin: 0; font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -.03em; }
+.relais section { display: flex; flex-direction: column; gap: 16px; }
+#qr { width: min(100%, 420px); image-rendering: pixelated; border: 1px solid #cfd3dd; border-radius: 12px; }
+#image { width: 100%; border-radius: 12px; background: #0c0e14; }
+#message { color: var(--gris); min-height: 46px; margin: 0; }
+.relais .stop { height: 110px; font-size: 48px; }
+</style>
+</head>
+<body>
+<main class="relais">
+  <section>
+    <h1 id="titre">J’ouvre le relais…</h1>
+    <p id="message" aria-live="polite"></p>
+    <img id="qr" alt="Code à scanner avec l’iPhone" hidden>
+    <button type="button" class="secondaire" id="nouveau">Nouveau code</button>
+  </section>
+  <section>
+    <canvas id="image" width="960" height="540" aria-label="Image envoyée à l’iPhone"></canvas>
+    <div class="mesures"><div><dd id="hauteur">0 m</dd><dt>Hauteur</dt></div><div><dd id="mode">Au sol</dd><dt>État</dt></div><div><dd id="batterie">100 %</dd><dt>Batterie</dt></div></div>
+    <button type="button" class="stop" id="stop">STOP</button>
+  </section>
+</main>
+<script type="module" src="src/relais-page.js"></script>
+</body>
+</html>

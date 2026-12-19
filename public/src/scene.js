@@ -155,10 +155,12 @@ function decor(scene) {
 }
 
 export class Vue {
-  constructor(canvas) {
+  // taille : [largeur, hauteur] fixe, sinon celle du canvas à l'écran
+  constructor(canvas, { taille = null } = {}) {
     this.canvas = canvas;
+    this.taille = taille;
     this.rendu = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.rendu.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
+    this.rendu.setPixelRatio(taille ? 1 : Math.min(globalThis.devicePixelRatio || 1, 2));
     this.rendu.shadowMap.enabled = true;
     this.rendu.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
@@ -202,7 +204,7 @@ export class Vue {
   }
 
   placer(d) {
-    const { clientWidth: l, clientHeight: h } = this.canvas;
+    const [l, h] = this.taille ?? [this.canvas.clientWidth, this.canvas.clientHeight];
     if (!l || !h) return false;
     if (this.l !== l || this.h !== h) {
       this.l = l;
@@ -222,8 +224,13 @@ export class Vue {
     if (this.placer(d)) this.rendu.render(this.scene, this.camera);
   }
 
-  // Rectangle du sujet à l'écran, en pixels CSS, ou null s'il est hors champ.
+  // Rectangle du sujet, en fractions de l'image, ou null s'il est hors champ.
   cadrer(s) {
+    const c = this.l ? this.cadrerPixels(s) : null;
+    return c && { x: c.x / this.l, y: c.y / this.h, largeur: c.largeur / this.l, hauteur: c.hauteur / this.h };
+  }
+
+  cadrerPixels(s) {
     const centre = new THREE.Vector3(s.x, s.hauteur / 2, -s.y);
     const vue = centre.clone().applyMatrix4(this.camera.matrixWorldInverse);
     if (vue.z > -0.5) return null;
@@ -237,11 +244,13 @@ export class Vue {
     return { x: cx - largeur / 2, y: cy - hauteur / 2, largeur, hauteur };
   }
 
-  toucher(px, py) {
+  // (u, v) : position dans l'image, entre 0 et 1
+  toucher(u, v) {
+    const [px, py] = [u * this.l, v * this.h];
     let choix = null;
     let mieux = Infinity;
     for (const s of this.sujets) {
-      const c = this.cadrer(s);
+      const c = this.cadrerPixels(s);
       if (!c) continue;
       const marge = 12;
       if (px < c.x - marge || px > c.x + c.largeur + marge || py < c.y - marge || py > c.y + c.hauteur + marge) continue;
