@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// La clé DJI vient de local.properties (djiCle=...) ou de la variable DJI_API_KEY, jamais du code.
+def locales = new Properties()
+def fichierLocal = rootProject.file('local.properties')
+if (fichierLocal.exists()) fichierLocal.withInputStream { locales.load(it) }
+def cleDji = locales.getProperty('djiCle') ?: System.getenv('DJI_API_KEY') ?: ''
+
+android {
+    namespace 'app.jarvis.relais'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.jarvis.relais'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0'
+        manifestPlaceholders = [cleDji: cleDji]
+        buildConfigField 'boolean', 'CLE_DJI', "${!cleDji.isEmpty()}"
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+    // La page du relais est celle de Jarvis, copiée telle quelle.
+    sourceSets.main.assets.srcDirs = ['src/main/assets', "$buildDir/jarvis"]
+    packagingOptions {
+        jniLibs { useLegacyPackaging true; pickFirsts += ['lib/arm64-v8a/libc++_shared.so']; keepDebugSymbols += ['**/*.so'] }
+        resources { excludes += ['META-INF/*.kotlin_module', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*'] }
+    }
+    testOptions { unitTests.returnDefaultValues = true }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+def copierJarvis = tasks.register('copierJarvis', Sync) {
+    from(rootProject.file('../public'))
+    into("$buildDir/jarvis/jarvis")
+}
+tasks.named('preBuild') { dependsOn copierJarvis }
+
+dependencies {
+    implementation 'com.dji:dji-sdk-v5-aircraft:5.21.0'
+    compileOnly 'com.dji:dji-sdk-v5-aircraft-provided:5.21.0'
+    runtimeOnly 'com.dji:dji-sdk-v5-networkImp:5.21.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core-ktx:1.13.1'
+    testImplementation 'junit:junit:4.13.2'
+}

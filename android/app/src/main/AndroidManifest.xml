@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Sans télécommande, l'application sert aussi d'essai avec le drone virtuel. -->
+    <uses-feature android:name="android.hardware.usb.accessory" android:required="false" tools:replace="android:required" />
+
+    <application
+        android:name=".Jarvis"
+        android:allowBackup="false"
+        android:extractNativeLibs="true"
+        android:icon="@drawable/icone"
+        android:label="Relais Jarvis"
+        android:theme="@style/Jarvis"
+        android:usesCleartextTraffic="false"
+        tools:replace="android:allowBackup">
+        <meta-data android:name="com.dji.sdk.API_KEY" android:value="${cleDji}" />
+        <!-- Services du kit pour DJI Pilot, inutiles ici : fermés aux autres applications. -->
+        <service android:name="dji.open.pilot.client.ClientService" android:exported="false" tools:replace="android:exported" />
+        <service android:name="dji.open.pilot.client.DOPluginRegistryService" android:exported="false" tools:replace="android:exported" />
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density|fontScale|locale"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

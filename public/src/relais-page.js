@@ -4,6 +4,7 @@ import { Poste } from './poste.js';
 import { Session } from './session.js';
 import { inviter } from './liaison.js';
 import { Vue } from './scene.js';
+import { LienDji, VueDji } from './natif.js';
 import qrcode from '../vendor/qrcode.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,8 +15,26 @@ const DELAI_LIAISON = 30000; // ms entre la réponse de l'iPhone et l'ouverture 
 const local = new URLSearchParams(location.search).has('essai') && location.hostname === 'localhost';
 const pause = (ms) => new Promise((suite) => setTimeout(suite, ms));
 
-const vue = new Vue($('image'), { taille: [960, 540] });
-const poste = new Poste({ lien: new DroneVirtuel(), vue });
+// Dans l'application Android, DroneNatif donne accès au réseau et, avec ?reel, au vrai drone.
+const natif = globalThis.DroneNatif;
+const reel = Boolean(natif) && new URLSearchParams(location.search).has('reel');
+if (reel) Object.assign($('image'), { width: 1280, height: 720 });
+const vue = reel ? new VueDji($('image'), globalThis.FluxNatif, () => natif.imageCle()) : new Vue($('image'), { taille: [960, 540] });
+const poste = new Poste({ lien: reel ? new LienDji(natif) : new DroneVirtuel(), vue });
+
+const reseau = natif ? {
+  adresse: async () => JSON.parse(natif.adresse()),
+  attendre: async (jeton) => natif.jeton(jeton),
+  // Texte de la réponse, '' si elle n'est pas encore là, null si le code est périmé
+  reponse: async (jeton) => natif.reponse(jeton),
+} : {
+  adresse: async () => (await fetch('/local/adresse')).json(),
+  attendre: (jeton) => fetch('/local/jeton', { method: 'POST', body: jeton }),
+  reponse: async (jeton) => {
+    const r = await fetch(`/local/reponse?j=${jeton}`);
+    return r.status === 200 ? r.text() : r.status === 204 ? '' : null;
+  },
+};
 const flux = $('image').captureStream(20);
 const MODES = { sol: 'Au sol', decollage: 'Décolle', attente: 'Sur place', mouvement: 'Bouge', retour: 'Revient', atterrissage: 'Atterrit' };
 
@@ -25,7 +44,7 @@ let numero = 0; // un nouveau code annule la préparation du précédent
 
 async function preparer() {
   const moi = ++numero;
-  const { ip, port } = await (await fetch('/local/adresse')).json();
+  const { ip, port } = await reseau.adresse();
   if (!ip) {
     $('titre').textContent = 'Pas de Wi-Fi';
     $('message').textContent = 'Connecte ce téléphone au même Wi-Fi que l’iPhone, puis touche « Nouveau code ».';
@@ -48,14 +67,14 @@ async function preparer() {
 
   essai.ordres.onopen = () => relie(essai);
   essai.pc.onconnectionstatechange = () => { if (invitation === essai && essai.pc.connectionState === 'failed') recommencer(); };
-  await fetch('/local/jeton', { method: 'POST', body: essai.jeton });
+  await reseau.attendre(essai.jeton);
   while (invitation === essai && !essai.reponse) {
-    const r = await fetch(`/local/reponse?j=${essai.jeton}`);
-    if (r.status === 200) {
-      essai.reponse = await r.text();
+    const r = await reseau.reponse(essai.jeton);
+    if (r) {
+      essai.reponse = r;
       await essai.accepter(essai.reponse);
       setTimeout(() => { if (invitation === essai) recommencer(); }, DELAI_LIAISON);
-    } else if (r.status !== 204) {
+    } else if (r === null || r === undefined) {
       $('qr').hidden = true;
       $('titre').textContent = 'Code périmé';
       $('message').textContent = 'Un autre relais est peut-être ouvert. Touche « Nouveau code ».';
@@ -108,8 +127,8 @@ function avancer() {
   try { poste.rendre(); } catch (erreur) { console.error(erreur); }
   if (tour++ % 5) return;
   const { etat, mesures } = poste.instantane();
-  ecrire('hauteur', `${Math.round(mesures.z)} m`);
-  ecrire('batterie', `${Math.ceil(mesures.batterie)} %`);
+  ecrire('hauteur', Number.isFinite(mesures.z) ? `${Math.round(mesures.z)} m` : '–');
+  ecrire('batterie', Number.isFinite(mesures.batterie) ? `${Math.ceil(mesures.batterie)} %` : '–');
   ecrire('mode', MODES[etat.mode]);
   if (session) {
     ecrire('titre', session.moi.contact ? 'iPhone relié' : 'iPhone perdu');
@@ -117,10 +136,16 @@ function avancer() {
   }
 }
 // Horloge dans un « worker » : elle ne ralentit pas quand la page est cachée.
+if (reel) $('stop').hidden = true; // le STOP natif, sous la page, le remplace
 const horloge = new Worker(URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${PAS})`], { type: 'text/javascript' })));
 horloge.onmessage = avancer;
 
 const arreter = () => (session ? session.moi.arreter() : poste.arreter());
+// STOP natif : le drone attend cette confirmation avant d'accepter de nouvelles vitesses.
+globalThis.arretNatif = (numero, laisserAtterrir) => {
+  if (!laisserAtterrir || poste.pilote.etat().mode !== 'atterrissage') arreter();
+  natif.arretPris(numero);
+};
 $('stop').addEventListener('pointerdown', arreter);
 $('stop').addEventListener('click', arreter);
 $('nouveau').addEventListener('click', recommencer);

@@ -141,6 +141,15 @@ export class Pilote {
     if ([tache?.ordre, ...file].some((o) => AVEC_OBJECTIF.has(o?.type))) this.#garde = null;
   }
 
+  // La télécommande rend la main : rien ne part tout seul, même si la batterie est critique.
+  reprendreLaMain() {
+    const { batterie } = this.#lien.lire();
+    if (!(batterie <= BATTERIE.critique)) return;
+    this.#batterieCritique = true;
+    this.#rentreSeul = false;
+    this.#alerte = 'Batterie très faible, dis : atterris';
+  }
+
   // Texte à dire à voix haute, une seule fois, ou null
   prendreAlerte() {
     const alerte = this.#alerte;
@@ -388,7 +397,8 @@ export class Pilote {
     if (cibleInvalide) return this.#panne('Position de l’objectif illisible, je reste sur place');
     this.#illisible = false;
     if (this.#contactPerdu) {
-      const message = 'Contact perdu, je reste sur place';
+      const seDepose = this.#tache?.ordre.type === 'atterrir' && this.#lien.poser;
+      const message = etaitPerdu ? this.#message : seDepose ? 'Contact perdu, le drone finit de se poser' : 'Contact perdu, je reste sur place';
       return etaitPerdu ? this.#arreter(message) : this.#interrompre(message);
     }
     if (etaitPerdu) this.#message = 'Contact retrouvé';
@@ -432,7 +442,10 @@ export class Pilote {
     this.#rentreSeul = true;
     if (this.#contactPerdu) return this.#arreter('Contact perdu');
     if (this.#tache?.ordre.type === 'decoller') this.#lien.demarrer();
-    else if (this.#tache) this.#interrompre('Les moteurs sont coupés');
+    else if (this.#tache?.ordre.type === 'atterrir') { // posé par l'atterrissage automatique du drone
+      this.#arreter('Je suis posé');
+      this.#garde = null;
+    } else if (this.#tache) this.#interrompre('Les moteurs sont coupés');
   }
 
   #bouger(d, dt) {
@@ -441,6 +454,9 @@ export class Pilote {
     // Freiner et monter en même temps ferait dépasser la hauteur voulue.
     if (this.#freine && !AUTOUR.has(t.ordre.type) && Math.hypot(d.vx, d.vy, d.vz) > VITESSE_POSEE) return this.#immobiliser();
     this.#freine = false;
+
+    // Un vrai drone se pose mieux tout seul, même si ses mesures sont mauvaises.
+    if (t.ordre.type === 'atterrir' && this.#lien.poser) return this.#lien.poser();
 
     const { vitesses, reste, fini } = t.mouvement.viser(d, this.#cible);
     t.reste = reste;

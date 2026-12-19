@@ -32,11 +32,20 @@ relais → iPhone (canal `ordres`)
 - Télécommande reprise en main, ou état inconnu : aucune vitesse envoyée, tout ordre refusé.
 - Une image en panne n'empêche ni la surveillance ni l'atterrissage.
 
-## À garantir dans l'application Android
-1. Chien de garde natif, hors WebView : sans commande fraîche depuis 400 ms, vitesses nulles, puis fin du « virtual stick ». Ne jamais répéter la dernière vitesse.
-2. STOP natif à l'écran, indépendant du JavaScript. Arrêt sur `onPause`, mort de la WebView, perte du kit DJI ou de la télécommande. Service au premier plan, écran allumé.
-3. Bornes de vitesse, hauteur et distance revérifiées en natif ; valeurs non finies refusées.
-4. Autorité = `isVirtualStickEnable` (seul indicateur fiable sur Mini 3). Reprise seulement par un geste sur l'Android.
-5. Jamais couper les moteurs en vol. Garder les sécurités DJI (retour, batterie). Pas de décollage sans GPS ni point de départ.
-6. Mesures datées : une télémétrie figée compte comme illisible.
-7. Pont natif réservé aux pages embarquées, aucune navigation externe, débogage WebView coupé.
+## Application Android (`android/`)
+`Garde.kt` borne chaque vitesse ; `Vol.kt` décide (main, décollage, atterrissage, mesures) sans dépendre d'Android ni de DJI, donc testé seul ; `Drone.kt` traduit vers le kit ; `MainActivity.kt` est l'écran.
+1. Page muette depuis 400 ms : vitesses nulles ; depuis 5 s : main rendue. La dernière vitesse n'est jamais répétée.
+2. STOP natif : rien ne repart avant que la page l'ait pris en compte. Il annule un décollage ou un atterrissage, en insistant.
+3. Main rendue = `disableVirtualStick` répété jusqu'à confirmation. « Tu as la main » ne s'affiche qu'ensuite ; sinon « Appuie sur PAUSE ».
+4. La main ne se prend que par un geste sur l'Android. Manettes, PAUSE, retour, changement de mode, écran quitté : elle est rendue. Pas de service en arrière-plan, exprès.
+5. Décollage refusé sans GPS, point de départ, boussole, moteurs connus ou 30 % de batterie.
+6. Origine du vol = position au démarrage des moteurs, fixe. Position figée, saut de position, GPS faible ou liaison muette = illisible, donc sur place.
+7. « Atterris » = atterrissage automatique DJI, possible même sans mesures. À 5 % de batterie il part seul, même après un STOP.
+8. Mauvais sens pendant 1,2 s : arrêt et main rendue.
+
+Construire : `sh construire.sh :app:assembleDebug` dans `android/`. La clé DJI va dans `android/local.properties` (`djiCle=…`), jamais dans le dépôt. Elle est lisible dans l'APK : ne pas le diffuser.
+
+### À vérifier sur l'appareil, hélices retirées
+- Application tuée ou câble débranché, Jarvis aux commandes : manettes et PAUSE répondent-elles ?
+- Valeurs de `isVirtualStickEnable` et du mode de vol après la prise de main, et pendant le décollage (journal `JarvisDrone`).
+- Format vidéo réel et décodage dans la WebView. Ensuite seulement, en terrain dégagé : sens des axes à basse vitesse.

@@ -211,12 +211,18 @@ function afficher() {
     ecrire($('reste'), EN_METRES.has(e.ordre?.type) && Number.isFinite(e.reste) ? `encore ${Math.ceil(e.reste)} m` : '');
   }
 
-  const valeurs = { hauteur: `${Math.round(d.z)} m`, distance: `${Math.round(Math.hypot(d.x, d.y))} m`, batterie: `${Math.ceil(d.batterie)} %` };
+  // Une mesure illisible arrive vide du relais : ne pas l'afficher comme un zéro.
+  const lue = (v, texte) => (Number.isFinite(v) ? texte(v) : '–');
+  const valeurs = {
+    hauteur: lue(d.z, (z) => `${Math.round(z)} m`),
+    distance: lue(d.x, () => `${Math.round(Math.hypot(d.x, d.y))} m`),
+    batterie: lue(d.batterie, (b) => `${Math.ceil(b)} %`),
+  };
   const nature = poste.distant ? (dernier.reel ? 'Drone réel' : 'Relais, drone virtuel') : 'Drone virtuel';
   for (const el of document.querySelectorAll('.virtuel')) { ecrire(el, nature); el.classList.toggle('reel', Boolean(dernier.reel)); }
   for (const el of document.querySelectorAll('[data-mesure]')) {
     ecrire(el, valeurs[el.dataset.mesure]);
-    if (el.dataset.mesure === 'batterie') el.classList.toggle('alerte', d.batterie <= 25);
+    if (el.dataset.mesure === 'batterie') el.classList.toggle('alerte', Number.isFinite(d.batterie) && d.batterie <= 25);
   }
 
   for (const b of document.querySelectorAll('.gestes button')) {
