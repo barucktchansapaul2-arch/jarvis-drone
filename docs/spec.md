@@ -101,3 +101,9 @@ Ordres supplémentaires de `commandes.js` :
 - `prendreAlerte()` → texte ou null : dernière alerte spontanée non lue (contact ou objectif perdu, limite, batterie 25 %, retour ou atterrissage automatique, valeur illisible), puis l'efface.
 
 **Écran masqué ou téléphone verrouillé** : traité comme une perte de contact, pas comme un `stop`.
+
+## Écoute sur iPhone
+- Safari ne déclare pas toujours une phrase définitive : un ordre part après 1,2 s sans nouveau mot (2,8 s si la phrase semble incomplète), une seule fois.
+- « Jarvis » dit seul laisse 6 s pour donner l'ordre. Un arrêt annule cet appel.
+- L'écran affiche ce que le micro entend, et signale un ordre valable dit sans « Jarvis » (sans l'exécuter).
+- Rien entendu pendant 12 s : conseil d'activer la dictée.

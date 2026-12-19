@@ -72,7 +72,9 @@ function arreter() {
 }
 
 // ---------- Voix ----------
+let entendu = null; // { texte, fin } : derniers mots compris par le micro
 const MICRO = {
+  attente: 'J’ouvre le micro…',
   coupe: 'Activer le micro',
   ecoute: 'Jarvis écoute',
   refuse: 'Micro refusé',
@@ -82,8 +84,11 @@ const MICRO = {
 };
 const voix = new Voix({
   surPhrase: (texte) => commander(texte),
+  surEntendu: (texte) => { entendu = { texte, fin: performance.now() + 8000 }; },
+  surSansNom: () => refuser('Dis « Jarvis » avant ton ordre', false),
   surArret: immobiliser,
   surEtat: (etat) => {
+    if (etat === 'muet') return refuser('Je n’entends rien. Active la dictée : Réglages, Général, Clavier', false);
     $('micro').setAttribute('aria-pressed', String(etat === 'ecoute'));
     $('micro-texte').textContent = MICRO[etat];
     if (etat === 'refuse') refuser('Autorise le micro dans les réglages de Safari, ou touche les ordres', false);
@@ -95,7 +100,11 @@ const voix = new Voix({
     if (etat === 'indisponible') refuser('Ouvre Jarvis dans Safari pour parler, ou touche les ordres', false);
   },
 });
-$('micro').addEventListener('click', () => { voix.basculer(); garderEcran(); });
+$('micro').addEventListener('click', () => {
+  if (!voix.active) $('micro-texte').textContent = MICRO.attente;
+  voix.basculer();
+  garderEcran();
+});
 
 // ---------- Boutons ----------
 for (const b of document.querySelectorAll('[data-stop]')) {
@@ -219,6 +228,11 @@ function afficher(d, e) {
     b.classList.toggle('actif', enCoursDe(e, type));
   }
 
+  if (entendu && performance.now() > entendu.fin) entendu = null;
+  // Les mots les plus récents restent visibles.
+  const court = entendu && (entendu.texte.length > 34 ? `…${entendu.texte.slice(-33)}` : entendu.texte);
+  ecrire($('entendu'), court ? `J’entends : ${court}` : 'Dis « Jarvis », puis');
+  $('entendu').classList.toggle('actif', Boolean(court));
   const liste = idees(e);
   if (liste.join() !== cleIdees) {
     cleIdees = liste.join();
