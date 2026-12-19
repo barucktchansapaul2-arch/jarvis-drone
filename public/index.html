@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jarvis Drone</title>
+<meta name="description" content="Commande ton drone à la voix.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-vue="voix">
+
+<main id="vue-voix" class="voix">
+  <header class="tete">
+    <button type="button" class="micro" id="micro" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>
+      <span id="micro-texte">Activer le micro</span>
+    </button>
+    <span class="virtuel">Drone virtuel</span>
+  </header>
+
+  <section class="action" aria-live="polite">
+    <h1 id="action">Au sol</h1>
+    <p id="detail">Prêt à décoller</p>
+  </section>
+
+  <div class="avance" id="avance">
+    <div class="rail"><div class="plein" id="plein"></div></div>
+    <p><span id="fait"></span><span id="reste"></span></p>
+  </div>
+
+  <dl class="mesures">
+    <div><dd data-mesure="hauteur">0 m</dd><dt>Hauteur</dt></div>
+    <div><dd data-mesure="distance">0 m</dd><dt>Distance</dt></div>
+    <div><dd data-mesure="batterie">100 %</dd><dt>Batterie</dt></div>
+  </dl>
+
+  <section class="idees">
+    <h2>Dis « Jarvis », puis</h2>
+    <div id="idees"></div>
+  </section>
+
+  <div class="bas">
+    <div class="liens">
+      <button type="button" class="secondaire" id="ouvrir-image">Image du drone</button>
+      <button type="button" class="secondaire" id="ouvrir-ordres">Tous les ordres</button>
+    </div>
+    <button type="button" class="stop" data-stop>STOP</button>
+  </div>
+</main>
+
+<main id="vue-image" class="image" hidden>
+  <canvas id="camera" aria-label="Image de la caméra du drone. Touche une personne ou un objet pour le cocher."></canvas>
+  <div class="cadre" id="cadre" hidden><span id="cadre-nom"></span></div>
+
+  <div class="haut">
+    <button type="button" class="rond" id="fermer-image" aria-label="Revenir à l’écran Voix">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <dl class="mesures">
+      <div><dd data-mesure="hauteur">0 m</dd><dt>Hauteur</dt></div>
+      <div><dd data-mesure="distance">0 m</dd><dt>Distance</dt></div>
+      <div><dd data-mesure="batterie">100 %</dd><dt>Batterie</dt></div>
+    </dl>
+  </div>
+  <span class="virtuel">Drone virtuel</span>
+
+  <section class="panneau">
+    <div aria-live="polite">
+      <h2 id="action-image">Au sol</h2>
+      <p id="detail-image">Touche une personne ou un objet</p>
+    </div>
+    <div class="gestes">
+      <button type="button" data-ordre="suis la personne"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3"/></svg>Suivre</button>
+      <button type="button" data-ordre="tourne autour de l'objectif lentement"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.200M17 2v4h-4"/><circle cx="12" cy="12" r="2"/></svg>Orbite</button>
+      <button type="button" data-ordre="recule en zoomant lentement"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6M10 7v6"/></svg>Zoom ciné</button>
+      <button type="button" data-ordre="retourne au décollage"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></svg>Retour</button>
+    </div>
+    <div class="camera-ligne">
+      <button type="button" class="secondaire" data-ordre="baisse la caméra">Baisser la caméra</button>
+      <button type="button" class="secondaire" data-ordre="lève la caméra">Lever la caméra</button>
+    </div>
+    <button type="button" class="stop" data-stop>STOP</button>
+  </section>
+</main>
+
+<dialog id="ordres" aria-labelledby="ordres-titre">
+  <div class="dialogue-tete">
+    <h2 id="ordres-titre">Tous les ordres</h2>
+    <button type="button" class="rond" id="fermer-ordres" aria-label="Fermer">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <form id="saisie">
+    <label for="texte">Écris un ordre</label>
+    <div><input id="texte" autocomplete="off" enterkeyhint="send" placeholder="Monte à 25 mètres"><button type="submit">Envoyer</button></div>
+    <p id="saisie-reponse" role="status"></p>
+  </form>
+  <div id="liste-ordres"></div>
+  <button type="button" class="stop" data-stop>STOP</button>
+</dialog>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
